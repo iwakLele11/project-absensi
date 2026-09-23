@@ -11,7 +11,7 @@
 //  • HOSTING (InfinityFree / cPanel): isi 4 nilai di blok "HOSTING" dan
 //    ubah $ENVIRONMENT menjadi 'hosting'.
 // ---------------------------------------------------------------------
-$ENVIRONMENT = 'lokal'; // ganti ke 'hosting' saat di-upload ke InfinityFree
+$ENVIRONMENT = 'hosting'; // ganti ke 'hosting' saat di-upload ke InfinityFree
 
 if ($ENVIRONMENT === 'hosting') {
     // ====== ISI SESUAI PANEL InfinityFree (MySQL Databases) ======
