@@ -1,0 +1,16 @@
+# Dependencies / build
+/vendor/
+node_modules/
+
+# Environment & local config
+.env
+*.local
+
+# Logs
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

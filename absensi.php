@@ -1,0 +1,342 @@
+<?php
+/**
+ * absensi.php — Catat Absensi (semua role).
+ * Logika: masuk > 08:00:00 => Terlambat. Keluar > 17:00:00 => selisihnya jadi jam_lembur.
+ */
+require_once __DIR__ . '/koneksi.php';
+require_once __DIR__ . '/functions.php';
+require_login();
+
+$uid      = user_id();
+$hari_ini = date('Y-m-d');
+
+/* =====================================================================
+ |  PROSES ABSEN (POST → Redirect → GET, agar tidak dobel submit)
+ * ===================================================================== */
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_verify();
+    $aksi = input('aksi', '', $_POST);
+    $jam  = date('H:i:s');
+
+    // Ambil data absensi hari ini
+    $stmt = $conn->prepare('SELECT * FROM absensi WHERE user_id = ? AND tanggal = ? LIMIT 1');
+    $stmt->bind_param('is', $uid, $hari_ini);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    if ($aksi === 'masuk') {
+        if ($row && !empty($row['jam_masuk'])) {
+            set_flash('error', 'Anda sudah melakukan absen masuk hari ini pada ' . jam_pendek($row['jam_masuk']) . ' WIB.');
+        } else {
+            $status = ($jam > JAM_MASUK_BATAS) ? 'Terlambat' : 'Hadir';
+
+            if ($row) { // baris sudah ada (mis. ditandai Alpha) → perbarui
+                $stmt = $conn->prepare('UPDATE absensi SET jam_masuk = ?, status = ? WHERE id = ?');
+                $stmt->bind_param('ssi', $jam, $status, $row['id']);
+            } else {
+                $stmt = $conn->prepare(
+                    'INSERT INTO absensi (user_id, tanggal, jam_masuk, jam_lembur, status)
+                     VALUES (?, ?, ?, "00:00:00", ?)'
+                );
+                $stmt->bind_param('isss', $uid, $hari_ini, $jam, $status);
+            }
+            $stmt->execute();
+            $stmt->close();
+
+            $status === 'Terlambat'
+                ? set_flash('error', 'Absen masuk tercatat ' . jam_pendek($jam) . ' WIB — Anda TERLAMBAT dari batas ' . jam_pendek(JAM_MASUK_BATAS) . ' WIB.')
+                : set_flash('success', 'Absen masuk berhasil pada ' . jam_pendek($jam) . ' WIB. Selamat bekerja!');
+        }
+    } elseif ($aksi === 'keluar') {
+        if (!$row || empty($row['jam_masuk'])) {
+            set_flash('error', 'Anda belum melakukan absen masuk hari ini.');
+        } elseif (!empty($row['jam_keluar'])) {
+            set_flash('error', 'Anda sudah melakukan absen keluar hari ini pada ' . jam_pendek($row['jam_keluar']) . ' WIB.');
+        } else {
+            // Hitung lembur bila keluar melewati jam kerja normal
+            $lembur = '00:00:00';
+            if ($jam > JAM_KELUAR_NORMAL) {
+                $lembur = detik_ke_time(strtotime($jam) - strtotime(JAM_KELUAR_NORMAL));
+            }
+
+            $stmt = $conn->prepare('UPDATE absensi SET jam_keluar = ?, jam_lembur = ? WHERE id = ?');
+            $stmt->bind_param('ssi', $jam, $lembur, $row['id']);
+            $stmt->execute();
+            $stmt->close();
+
+            $pesan = 'Absen keluar berhasil pada ' . jam_pendek($jam) . ' WIB.';
+            if ($lembur !== '00:00:00') {
+                $pesan .= ' Lembur Anda tercatat ' . durasi_id($lembur) . '.';
+            }
+            set_flash('success', $pesan);
+        }
+    }
+
+    redirect('absensi.php');
+}
+
+/* =====================================================================
+ |  DATA TAMPILAN
+ * ===================================================================== */
+$stmt = $conn->prepare('SELECT * FROM absensi WHERE user_id = ? AND tanggal = ? LIMIT 1');
+$stmt->bind_param('is', $uid, $hari_ini);
+$stmt->execute();
+$today = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+
+$sudah_masuk  = $today && !empty($today['jam_masuk']);
+$sudah_keluar = $today && !empty($today['jam_keluar']);
+
+// Rekap bulan ini
+$awal_bulan  = date('Y-m-01');
+$akhir_bulan = date('Y-m-t');
+$stmt = $conn->prepare(
+    "SELECT
+        SUM(status = 'Hadir')     AS hadir,
+        SUM(status = 'Terlambat') AS terlambat,
+        SUM(status = 'Alpha')     AS alpha,
+        SEC_TO_TIME(COALESCE(SUM(TIME_TO_SEC(jam_lembur)), 0)) AS total_lembur
+     FROM absensi
+     WHERE user_id = ? AND tanggal BETWEEN ? AND ?"
+);
+$stmt->bind_param('iss', $uid, $awal_bulan, $akhir_bulan);
+$stmt->execute();
+$rekap = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+
+// Pengajuan izin yang masih menunggu keputusan
+$stmt = $conn->prepare("SELECT COUNT(*) AS t FROM pengajuan_izin WHERE user_id = ? AND status = 'Pending'");
+$stmt->bind_param('i', $uid);
+$stmt->execute();
+$izin_pending = (int) ($stmt->get_result()->fetch_assoc()['t'] ?? 0);
+$stmt->close();
+
+$me            = current_user();
+$page_title    = 'Catat Absensi';
+$page_subtitle = 'Rekam kehadiran Anda hari ini';
+$active        = 'absensi.php';
+include __DIR__ . '/header.php';
+?>
+
+<!-- ============================ HERO JAM ============================ -->
+<section class="overflow-hidden rounded-[28px] bg-gradient-to-b from-[#1d1d1f] to-[#000000] p-8 text-white shadow-lift sm:p-10">
+    <div class="flex flex-col items-center gap-9 lg:flex-row lg:items-center lg:justify-between">
+
+        <div class="text-center lg:text-left">
+            <p class="text-[13px] font-medium text-white/50">Halo, <?= e($me['nama_lengkap']) ?></p>
+            <p id="jamRealtime" class="mt-1 text-[56px] font-semibold leading-none tracking-tight tabular-nums sm:text-[68px]">
+                <?= date('H:i:s') ?>
+            </p>
+            <p class="mt-3 text-[14px] text-white/60"><?= e(tanggal_id($hari_ini, true)) ?> · WIB</p>
+
+            <div class="mt-5 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 ring-1 ring-inset ring-white/15">
+                <span class="relative flex h-2 w-2">
+                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full <?= $sudah_masuk ? 'bg-emerald-400' : 'bg-amber-400' ?> opacity-70"></span>
+                    <span class="relative inline-flex h-2 w-2 rounded-full <?= $sudah_masuk ? 'bg-emerald-400' : 'bg-amber-400' ?>"></span>
+                </span>
+                <span class="text-[12.5px] font-medium text-white/80">
+                    <?php if ($sudah_keluar): ?>
+                        Absensi hari ini selesai
+                    <?php elseif ($sudah_masuk): ?>
+                        Sedang bekerja sejak <?= e(jam_pendek($today['jam_masuk'])) ?> WIB
+                    <?php else: ?>
+                        Belum absen masuk
+                    <?php endif; ?>
+                </span>
+            </div>
+        </div>
+
+        <!-- Tombol aksi -->
+        <div class="flex w-full max-w-sm flex-col gap-3 sm:flex-row lg:w-auto">
+            <form method="post" class="flex-1">
+                <?= csrf_field() ?>
+                <input type="hidden" name="aksi" value="masuk">
+                <button type="submit" <?= $sudah_masuk ? 'disabled' : '' ?>
+                        class="group flex w-full items-center justify-center gap-2.5 rounded-full px-7 py-4 text-[15px] font-semibold transition-all duration-200
+                        <?= $sudah_masuk
+                            ? 'cursor-not-allowed bg-white/10 text-white/35'
+                            : 'bg-emerald-500 text-white shadow-[0_10px_30px_-10px_rgba(16,185,129,.9)] hover:bg-emerald-400 active:scale-[.97]' ?>">
+                    <svg class="h-[19px] w-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4 4-4m-4 4h10m-6 8h6a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-6"/>
+                    </svg>
+                    Absen Masuk
+                </button>
+            </form>
+
+            <form method="post" class="flex-1">
+                <?= csrf_field() ?>
+                <input type="hidden" name="aksi" value="keluar">
+                <button type="submit" <?= (!$sudah_masuk || $sudah_keluar) ? 'disabled' : '' ?>
+                        data-confirm="Yakin ingin absen keluar sekarang?"
+                        class="flex w-full items-center justify-center gap-2.5 rounded-full px-7 py-4 text-[15px] font-semibold transition-all duration-200
+                        <?= (!$sudah_masuk || $sudah_keluar)
+                            ? 'cursor-not-allowed bg-white/10 text-white/35'
+                            : 'bg-red-500 text-white shadow-[0_10px_30px_-10px_rgba(239,68,68,.9)] hover:bg-red-400 active:scale-[.97]' ?>">
+                    <svg class="h-[19px] w-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 16l4-4-4-4m4 4H9m1 8H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4"/>
+                    </svg>
+                    Absen Keluar
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- ======================= RINGKASAN HARI INI ======================= -->
+<section class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <?php
+    $kartu_hari_ini = [
+        [
+            'label' => 'Status Hari Ini',
+            'value' => $today['status'] ?? 'Belum Absen',
+            'note'  => $sudah_masuk ? 'Batas masuk ' . jam_pendek(JAM_MASUK_BATAS) : 'Menunggu absen masuk',
+            'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" d="m9 12.5 2 2 4.5-5M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/>',
+            'tint'  => ($today['status'] ?? '') === 'Terlambat' ? 'bg-amber-50 text-amber-600' : ($sudah_masuk ? 'bg-emerald-50 text-emerald-600' : 'bg-neutral-100 text-neutral-400'),
+        ],
+        [
+            'label' => 'Jam Masuk',
+            'value' => jam_pendek($today['jam_masuk'] ?? null),
+            'note'  => $sudah_masuk ? 'Tercatat hari ini' : 'Belum tercatat',
+            'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l3.5 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>',
+            'tint'  => 'bg-sky-50 text-sky-600',
+        ],
+        [
+            'label' => 'Jam Keluar',
+            'value' => jam_pendek($today['jam_keluar'] ?? null),
+            'note'  => $sudah_keluar ? 'Tercatat hari ini' : 'Jam normal ' . jam_pendek(JAM_KELUAR_NORMAL),
+            'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" d="M15 16l4-4-4-4m4 4H9m1 8H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4"/>',
+            'tint'  => 'bg-red-50 text-red-500',
+        ],
+        [
+            'label' => 'Lembur Hari Ini',
+            'value' => durasi_id($today['jam_lembur'] ?? null),
+            'note'  => 'Dihitung otomatis dari ' . jam_pendek(JAM_KELUAR_NORMAL),
+            'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7Z"/>',
+            'tint'  => 'bg-violet-50 text-violet-600',
+        ],
+    ];
+    foreach ($kartu_hari_ini as $k): ?>
+        <div class="rounded-3xl border border-black/5 bg-white p-5 shadow-card transition-shadow duration-300 hover:shadow-lift">
+            <div class="flex items-center justify-between">
+                <p class="text-[12px] font-medium text-neutral-500"><?= e($k['label']) ?></p>
+                <span class="flex h-8 w-8 items-center justify-center rounded-full <?= $k['tint'] ?>">
+                    <svg class="h-[17px] w-[17px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><?= $k['icon'] ?></svg>
+                </span>
+            </div>
+            <p class="mt-3 text-[24px] font-semibold tracking-tight tabular-nums"><?= e($k['value']) ?></p>
+            <p class="mt-1 text-[11.5px] text-neutral-400"><?= e($k['note']) ?></p>
+        </div>
+    <?php endforeach; ?>
+</section>
+
+<!-- ================= REKAP BULAN INI + ATURAN JAM ================= -->
+<section class="mt-6 grid gap-4 lg:grid-cols-3">
+
+    <div class="rounded-3xl border border-black/5 bg-white p-6 shadow-card lg:col-span-2">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-[16px] font-semibold tracking-tight">Rekap <?= e(NAMA_BULAN[(int) date('n')] . ' ' . date('Y')) ?></h2>
+                <p class="mt-0.5 text-[12.5px] text-neutral-500">Ringkasan kehadiran Anda bulan ini</p>
+            </div>
+            <a href="riwayat.php" class="hidden items-center gap-1 text-[13px] font-medium text-[#0071e3] transition hover:opacity-70 sm:inline-flex">
+                Lihat riwayat
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/></svg>
+            </a>
+        </div>
+
+        <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <?php
+            $rekap_items = [
+                ['Hadir', (int) ($rekap['hadir'] ?? 0) . 'x', 'text-emerald-600', 'bg-emerald-50'],
+                ['Terlambat', (int) ($rekap['terlambat'] ?? 0) . 'x', 'text-amber-600', 'bg-amber-50'],
+                ['Alpha', (int) ($rekap['alpha'] ?? 0) . 'x', 'text-red-500', 'bg-red-50'],
+                ['Total Lembur', durasi_id($rekap['total_lembur'] ?? null), 'text-violet-600', 'bg-violet-50'],
+            ];
+            foreach ($rekap_items as [$label, $value, $text, $bg]): ?>
+                <div class="rounded-2xl <?= $bg ?> px-4 py-4">
+                    <p class="text-[11.5px] font-medium text-neutral-500"><?= e($label) ?></p>
+                    <p class="mt-1 text-[22px] font-semibold tracking-tight <?= $text ?> tabular-nums"><?= e($value) ?></p>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <?php if ($izin_pending > 0): ?>
+            <div class="mt-5 flex items-center gap-3 rounded-2xl bg-amber-50/70 px-4 py-3 ring-1 ring-inset ring-amber-600/15">
+                <svg class="h-[18px] w-[18px] shrink-0 text-amber-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 1.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                </svg>
+                <p class="flex-1 text-[13px] text-amber-800">
+                    Anda memiliki <span class="font-semibold"><?= $izin_pending ?> pengajuan izin</span> yang menunggu persetujuan.
+                </p>
+                <a href="izin.php" class="text-[12.5px] font-semibold text-amber-800 underline decoration-amber-300 underline-offset-2 hover:opacity-70">Cek</a>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <div class="rounded-3xl border border-black/5 bg-white p-6 shadow-card">
+        <h2 class="text-[16px] font-semibold tracking-tight">Ketentuan Jam Kerja</h2>
+        <p class="mt-0.5 text-[12.5px] text-neutral-500">Aturan yang dipakai sistem</p>
+
+        <ul class="mt-5 space-y-4">
+            <li class="flex gap-3">
+                <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+                </span>
+                <div>
+                    <p class="text-[13.5px] font-medium">Hadir</p>
+                    <p class="text-[12px] leading-relaxed text-neutral-500">Absen masuk maksimal <?= e(jam_pendek(JAM_MASUK_BATAS)) ?> WIB.</p>
+                </div>
+            </li>
+            <li class="flex gap-3">
+                <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 1.5"/><circle cx="12" cy="12" r="9"/></svg>
+                </span>
+                <div>
+                    <p class="text-[13.5px] font-medium">Terlambat</p>
+                    <p class="text-[12px] leading-relaxed text-neutral-500">Absen masuk lewat dari <?= e(jam_pendek(JAM_MASUK_BATAS)) ?> WIB otomatis berstatus terlambat.</p>
+                </div>
+            </li>
+            <li class="flex gap-3">
+                <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-600">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7Z"/></svg>
+                </span>
+                <div>
+                    <p class="text-[13.5px] font-medium">Lembur</p>
+                    <p class="text-[12px] leading-relaxed text-neutral-500">Selisih jam keluar di atas <?= e(jam_pendek(JAM_KELUAR_NORMAL)) ?> WIB dihitung sebagai lembur.</p>
+                </div>
+            </li>
+            <li class="flex gap-3">
+                <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h3M8 4h8a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg>
+                </span>
+                <div>
+                    <p class="text-[13.5px] font-medium">Izin / Sakit / Cuti</p>
+                    <p class="text-[12px] leading-relaxed text-neutral-500">Ajukan lewat menu <a href="izin.php" class="text-[#0071e3] hover:underline">Pengajuan Izin</a> sebelum tanggal berlaku.</p>
+                </div>
+            </li>
+        </ul>
+    </div>
+</section>
+
+<?php
+/* Jam real-time: berjalan dari waktu server (WIB), bukan dari jam lokal browser,
+   sehingga selalu sinkron dengan jam yang dipakai untuk menyimpan absensi. */
+$wib_offset_ms = 7 * 3600 * 1000; // WIB = UTC+7
+$extra_script  = '<script>
+(function () {
+  var el = document.getElementById("jamRealtime");
+  if (!el) return;
+  var serverEpoch = ' . (time() * 1000) . ';   // epoch (UTC, ms) saat halaman dirender
+  var start = Date.now();
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function tick() {
+    var wib = new Date(serverEpoch + (Date.now() - start) + ' . $wib_offset_ms . ');
+    el.textContent = pad(wib.getUTCHours()) + ":" + pad(wib.getUTCMinutes()) + ":" + pad(wib.getUTCSeconds());
+  }
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>';
+
+include __DIR__ . '/footer.php';
