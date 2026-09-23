@@ -5,12 +5,27 @@
  */
 
 // ---------------------------------------------------------------------
-// Konfigurasi — sesuaikan dengan environment Anda
+// Konfigurasi database — sesuaikan dengan environment Anda.
+//
+//  • LOKAL (XAMPP/Laragon): biarkan default di bawah (localhost / root / '').
+//  • HOSTING (InfinityFree / cPanel): isi 4 nilai di blok "HOSTING" dan
+//    ubah $ENVIRONMENT menjadi 'hosting'.
 // ---------------------------------------------------------------------
-define('DB_HOST', 'localhost');
-define('DB_USER', 'root');
-define('DB_PASS', '');
-define('DB_NAME', 'db_absensi');
+$ENVIRONMENT = 'lokal'; // ganti ke 'hosting' saat di-upload ke InfinityFree
+
+if ($ENVIRONMENT === 'hosting') {
+    // ====== ISI SESUAI PANEL InfinityFree (MySQL Databases) ======
+    define('DB_HOST', 'sqlXXX.infinityfree.com'); // contoh: sql309.infinityfree.com
+    define('DB_USER', 'if0_XXXXXXXX');            // username diawali if0_
+    define('DB_PASS', 'PASSWORD_HOSTING_ANDA');   // password akun InfinityFree
+    define('DB_NAME', 'if0_XXXXXXXX_absensi');    // nama database (diawali if0_)
+} else {
+    // ====== LOKAL (XAMPP / Laragon) ======
+    define('DB_HOST', 'localhost');
+    define('DB_USER', 'root');
+    define('DB_PASS', '');
+    define('DB_NAME', 'db_absensi');
+}
 
 // Jam kerja perusahaan (dipakai untuk logika Terlambat & Lembur)
 define('JAM_MASUK_BATAS',  '08:00:00'); // lebih dari jam ini => Terlambat
