@@ -1,7 +1,12 @@
-# Presensia — Sistem Informasi Absensi Karyawan
+# Absensi VIVA — Sistem Informasi Absensi Karyawan
 
 Aplikasi absensi karyawan berbasis web dengan **PHP Native + MySQL (mysqli) + Tailwind CSS (CDN) + Chart.js (CDN)**.
-UI/UX mengadopsi gaya Apple: latar `#f5f5f7`, kartu putih bersudut besar dengan shadow lembut, topbar & sidebar *frosted glass*, tombol pill, tipografi rapat (`-apple-system` / SF Pro), aksen biru `#0071e3`, hijau *emerald* untuk kehadiran/sukses, dan merah untuk aksi keluar/hapus.
+UI/UX bertema **putih bersih dengan aksen merah marun VIVA** (`#B0242E`): kartu putih bersudut besar dengan shadow lembut, topbar & sidebar *frosted glass*, tombol pill, dan tipografi rapat. Warna *emerald* dipakai untuk kehadiran/sukses; tombol **Absen Keluar** dibuat netral (putih/gelap) agar tidak bentrok dengan aksen merah brand.
+
+## Logo VIVA
+
+Letakkan file logo di **`assets/logo-viva.png`**. Logo ini tampil di halaman **login** dan **sidebar**.
+Bila file belum ada, aplikasi otomatis menampilkan ikon bunga merah (SVG) sebagai pengganti — jadi tetap berjalan tanpa error. Lihat `assets/LETAKKAN_LOGO_DISINI.md` untuk detail.
 
 ---
 

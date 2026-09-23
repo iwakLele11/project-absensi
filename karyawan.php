@@ -254,9 +254,9 @@ include __DIR__ . '/header.php';
                 </svg>
                 <input type="search" id="inputCari" name="cari" value="<?= e($cari) ?>" autocomplete="off"
                        placeholder="Cari nama, NIK, atau username…"
-                       class="w-full rounded-full border border-black/[0.08] bg-white py-2.5 pl-10 pr-10 text-[13.5px] placeholder:text-neutral-400 transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15 sm:w-80">
+                       class="w-full rounded-full border border-black/[0.08] bg-white py-2.5 pl-10 pr-10 text-[13.5px] placeholder:text-neutral-400 transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15 sm:w-80">
                 <span id="loaderCari" class="absolute right-3.5 top-1/2 hidden -translate-y-1/2">
-                    <span class="block h-4 w-4 animate-spin rounded-full border-2 border-neutral-200 border-t-[#0071e3]"></span>
+                    <span class="block h-4 w-4 animate-spin rounded-full border-2 border-neutral-200 border-t-[#B0242E]"></span>
                 </span>
             </form>
 
@@ -273,7 +273,7 @@ include __DIR__ . '/header.php';
         </div>
 
         <button type="button" onclick="bukaModal()"
-                class="inline-flex items-center justify-center gap-2 rounded-full bg-[#0071e3] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_8px_22px_-10px_rgba(0,113,227,.9)] transition hover:bg-[#0062c4] active:scale-[.97]">
+                class="inline-flex items-center justify-center gap-2 rounded-full bg-[#B0242E] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_8px_22px_-10px_rgba(176,36,46,.9)] transition hover:bg-[#8C1C25] active:scale-[.97]">
             <svg class="h-[17px] w-[17px]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>
             Tambah Karyawan
         </button>
@@ -318,7 +318,7 @@ include __DIR__ . '/header.php';
                                         <p class="truncate text-[13.5px] font-medium">
                                             <?= e($u['nama_lengkap']) ?>
                                             <?php if ((int) $u['id'] === user_id()): ?>
-                                                <span class="ml-1 rounded-full bg-[#0071e3]/10 px-2 py-0.5 text-[10.5px] font-semibold text-[#0071e3]">Anda</span>
+                                                <span class="ml-1 rounded-full bg-[#B0242E]/10 px-2 py-0.5 text-[10.5px] font-semibold text-[#B0242E]">Anda</span>
                                             <?php endif; ?>
                                         </p>
                                         <p class="truncate text-[11.5px] text-neutral-400">@<?= e($u['username']) ?></p>
@@ -345,7 +345,7 @@ include __DIR__ . '/header.php';
                             <td class="px-6 py-4">
                                 <div class="flex items-center justify-end gap-1">
                                     <button type="button"
-                                            class="btn-edit inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition hover:bg-neutral-100 hover:text-[#0071e3]"
+                                            class="btn-edit inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition hover:bg-neutral-100 hover:text-[#B0242E]"
                                             title="Ubah data"
                                             data-id="<?= (int) $u['id'] ?>"
                                             data-nik="<?= e($u['nik']) ?>"
@@ -424,26 +424,26 @@ include __DIR__ . '/header.php';
                     <div>
                         <label for="fNik" class="mb-1.5 block text-[12.5px] font-medium text-neutral-600">NIK</label>
                         <input id="fNik" name="nik" type="text" required maxlength="20" placeholder="cth. 2006"
-                               class="w-full rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15">
+                               class="w-full rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15">
                     </div>
                     <div>
                         <label for="fUsername" class="mb-1.5 block text-[12.5px] font-medium text-neutral-600">Username</label>
                         <input id="fUsername" name="username" type="text" required maxlength="50" placeholder="cth. andi"
-                               class="w-full rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15">
+                               class="w-full rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15">
                     </div>
                 </div>
 
                 <div>
                     <label for="fNama" class="mb-1.5 block text-[12.5px] font-medium text-neutral-600">Nama Lengkap</label>
                     <input id="fNama" name="nama_lengkap" type="text" required maxlength="100" placeholder="cth. Andi Wijaya"
-                           class="w-full rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15">
+                           class="w-full rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15">
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label for="fStatus" class="mb-1.5 block text-[12.5px] font-medium text-neutral-600">Status Karyawan</label>
                         <select id="fStatus" name="status_karyawan" required
-                                class="w-full appearance-none rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15">
+                                class="w-full appearance-none rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15">
                             <?php foreach ($status_opsi as $s): ?>
                                 <option value="<?= e($s) ?>"><?= e($s) ?></option>
                             <?php endforeach; ?>
@@ -452,7 +452,7 @@ include __DIR__ . '/header.php';
                     <div>
                         <label for="fRole" class="mb-1.5 block text-[12.5px] font-medium text-neutral-600">Role Akses</label>
                         <select id="fRole" name="role" required
-                                class="w-full appearance-none rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15">
+                                class="w-full appearance-none rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15">
                             <?php foreach ($role_opsi as $val => $label): ?>
                                 <option value="<?= e($val) ?>"><?= e($label) ?></option>
                             <?php endforeach; ?>
@@ -463,7 +463,7 @@ include __DIR__ . '/header.php';
                 <div>
                     <label for="fPassword" class="mb-1.5 block text-[12.5px] font-medium text-neutral-600">Password</label>
                     <input id="fPassword" name="password" type="password" minlength="6" placeholder="Minimal 6 karakter"
-                           class="w-full rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15">
+                           class="w-full rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15">
                     <p id="hintPassword" class="mt-1.5 text-[11.5px] text-neutral-400">Password disimpan terenkripsi (bcrypt).</p>
                 </div>
 
@@ -473,7 +473,7 @@ include __DIR__ . '/header.php';
                         Batal
                     </button>
                     <button type="submit"
-                            class="flex-1 rounded-full bg-[#0071e3] py-3 text-[14px] font-semibold text-white shadow-[0_8px_22px_-10px_rgba(0,113,227,.9)] transition hover:bg-[#0062c4] active:scale-[.985]">
+                            class="flex-1 rounded-full bg-[#B0242E] py-3 text-[14px] font-semibold text-white shadow-[0_8px_22px_-10px_rgba(176,36,46,.9)] transition hover:bg-[#8C1C25] active:scale-[.985]">
                         Simpan
                     </button>
                 </div>

@@ -6,7 +6,7 @@
  */
 require_login();
 
-$page_title    = $page_title    ?? 'Presensia';
+$page_title    = $page_title    ?? 'Absensi VIVA';
 $page_subtitle = $page_subtitle ?? '';
 $extra_head    = $extra_head    ?? '';
 $active        = $active        ?? basename($_SERVER['PHP_SELF']);
@@ -18,8 +18,8 @@ $me            = current_user();
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f5f7">
-<title><?= e($page_title) ?> — Presensia</title>
+<meta name="theme-color" content="#ffffff">
+<title><?= e($page_title) ?> — Absensi VIVA</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 tailwind.config = {
@@ -30,8 +30,8 @@ tailwind.config = {
       },
       colors: {
         ink:  '#1d1d1f',
-        mist: '#f5f5f7',
-        apple: { blue: '#0071e3', blueDark: '#0062c4' },
+        mist: '#f7f5f5',
+        viva: { DEFAULT: '#B0242E', light: '#C8434D', dark: '#8C1C25' },
       },
       boxShadow: {
         card: '0 1px 2px rgba(0,0,0,.04), 0 10px 30px -18px rgba(0,0,0,.25)',
@@ -91,7 +91,7 @@ tailwind.config = {
                 <span class="text-[12.5px] font-medium text-neutral-600"><?= e(tanggal_id(date('Y-m-d'), true)) ?></span>
             </div>
 
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-neutral-700 to-neutral-900 text-[12px] font-semibold text-white ring-1 ring-black/10">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-viva-light to-viva-dark text-[12px] font-semibold text-white ring-1 ring-black/10">
                 <?= e(inisial($me['nama_lengkap'] ?? 'User')) ?>
             </div>
         </div>

@@ -110,7 +110,7 @@ include __DIR__ . '/header.php';
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/>
                 </svg>
                 <input type="month" name="bulan" value="<?= e($bulan) ?>"
-                       class="rounded-full border border-black/[0.08] bg-white py-2.5 pl-10 pr-4 text-[13.5px] text-ink transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15">
+                       class="rounded-full border border-black/[0.08] bg-white py-2.5 pl-10 pr-4 text-[13.5px] text-ink transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15">
             </div>
             <button type="submit" class="rounded-full bg-[#1d1d1f] px-5 py-2.5 text-[13.5px] font-medium text-white transition hover:bg-black active:scale-[.97]">
                 Tampilkan

@@ -132,7 +132,7 @@ include __DIR__ . '/header.php';
     </div>
     <form method="get" class="flex items-center gap-2">
         <input type="month" name="bulan" value="<?= e($bulan) ?>"
-               class="rounded-full border border-black/[0.08] bg-white px-4 py-2.5 text-[13.5px] transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15">
+               class="rounded-full border border-black/[0.08] bg-white px-4 py-2.5 text-[13.5px] transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15">
         <button type="submit" class="rounded-full bg-[#1d1d1f] px-5 py-2.5 text-[13.5px] font-medium text-white transition hover:bg-black active:scale-[.97]">Terapkan</button>
     </form>
 </div>
@@ -234,7 +234,7 @@ include __DIR__ . '/header.php';
                 <p class="mt-0.5 text-[12.5px] text-neutral-500"><?= e(tanggal_id($hari_ini, true)) ?></p>
             </div>
             <?php if ($izin_pending > 0): ?>
-                <a href="persetujuan.php" class="inline-flex items-center gap-1.5 rounded-full bg-[#0071e3]/10 px-3.5 py-2 text-[12.5px] font-semibold text-[#0071e3] transition hover:bg-[#0071e3]/15">
+                <a href="persetujuan.php" class="inline-flex items-center gap-1.5 rounded-full bg-[#B0242E]/10 px-3.5 py-2 text-[12.5px] font-semibold text-[#B0242E] transition hover:bg-[#B0242E]/15">
                     <?= $izin_pending ?> izin menunggu
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/></svg>
                 </a>

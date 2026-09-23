@@ -1,7 +1,7 @@
 <?php
 /**
  * koneksi.php — Koneksi database MySQL (ekstensi mysqli)
- * PRESENSIA — Sistem Informasi Absensi Karyawan
+ * ABSENSI VIVA — Sistem Informasi Absensi Karyawan
  */
 
 // ---------------------------------------------------------------------

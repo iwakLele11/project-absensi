@@ -50,16 +50,16 @@ $render_item = function (array $item) use ($active, $icons, $pending_badge) {
     [$url, $label, $icon] = $item;
     $is_active = ($active === $url);
     $cls = $is_active
-        ? 'bg-white text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,.05),0_6px_16px_-10px_rgba(0,0,0,.25)] ring-1 ring-black/5'
+        ? 'bg-[#B0242E]/[0.07] text-[#B0242E] ring-1 ring-[#B0242E]/15 shadow-[0_1px_2px_rgba(176,36,46,.06)]'
         : 'text-neutral-500 hover:text-[#1d1d1f] hover:bg-black/[0.04]';
-    $icon_cls = $is_active ? 'text-[#0071e3]' : 'text-neutral-400 group-hover:text-neutral-600';
+    $icon_cls = $is_active ? 'text-[#B0242E]' : 'text-neutral-400 group-hover:text-neutral-600';
 
     $html = '<a href="' . e($url) . '" class="group flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-medium transition-all duration-200 ' . $cls . '">'
           . '<svg class="h-[18px] w-[18px] shrink-0 transition-colors ' . $icon_cls . '" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">' . $icons[$icon] . '</svg>'
           . '<span class="truncate">' . e($label) . '</span>';
 
     if ($url === 'persetujuan.php' && $pending_badge > 0) {
-        $html .= '<span class="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#0071e3] px-1.5 text-[11px] font-semibold text-white">' . $pending_badge . '</span>';
+        $html .= '<span class="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#B0242E] px-1.5 text-[11px] font-semibold text-white">' . $pending_badge . '</span>';
     }
 
     return $html . '</a>';
@@ -70,18 +70,23 @@ $render_item = function (array $item) use ($active, $icons, $pending_badge) {
 
 <aside id="sidebar"
        class="fixed inset-y-0 left-0 z-50 flex w-[264px] -translate-x-full flex-col border-r border-black/[0.06]
-              bg-[#fbfbfd]/85 backdrop-blur-2xl transition-transform duration-300 ease-out lg:translate-x-0">
+              bg-white/90 backdrop-blur-2xl transition-transform duration-300 ease-out lg:translate-x-0">
 
     <!-- Brand -->
     <div class="flex h-[68px] shrink-0 items-center gap-3 px-6">
-        <div class="flex h-9 w-9 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#3d8bfd] to-[#0071e3] shadow-[0_4px_12px_-4px_rgba(0,113,227,.7)]">
-            <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="m8 12.5 2.5 2.5L16 9.5"/>
+        <div class="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white ring-1 ring-black/5 shadow-[0_4px_12px_-6px_rgba(176,36,46,.5)]">
+            <!-- Logo VIVA: unggah file "assets/logo-viva.png" ke folder aplikasi.
+                 Bila file belum ada, fallback bunga merah (SVG) di bawah otomatis tampil. -->
+            <img src="assets/logo-viva.png" alt="VIVA"
+                 class="h-7 w-7 object-contain"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <svg style="display:none" class="h-6 w-6 text-[#B0242E]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2c1.2 0 2.2 1 2.4 2.3 1-.8 2.5-.8 3.4.1.9.9.9 2.4.1 3.4C19.3 8 20.3 9 20.3 10.2c0 1.2-1 2.2-2.3 2.4.8 1 .8 2.5-.1 3.4-.9.9-2.4.9-3.4.1-.2 1.3-1.2 2.3-2.5 2.3s-2.3-1-2.4-2.3c-1 .8-2.5.8-3.4-.1-.9-.9-.9-2.4-.1-3.4-1.3-.2-2.3-1.2-2.3-2.5s1-2.2 2.3-2.4c-.8-1-.8-2.5.1-3.4.9-.9 2.4-.9 3.4-.1C9.8 3 10.8 2 12 2Zm0 6.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/>
             </svg>
         </div>
         <div class="leading-tight">
-            <p class="text-[15px] font-semibold tracking-tight text-[#1d1d1f]">Presensia</p>
-            <p class="text-[11px] text-neutral-400">Employee Attendance</p>
+            <p class="text-[15px] font-semibold tracking-tight text-[#1d1d1f]">Absensi <span class="text-[#B0242E]">VIVA</span></p>
+            <p class="text-[11px] text-neutral-400">Sistem Kehadiran Karyawan</p>
         </div>
     </div>
 
@@ -102,8 +107,8 @@ $render_item = function (array $item) use ($active, $icons, $pending_badge) {
 
     <!-- Kartu profil + logout -->
     <div class="shrink-0 border-t border-black/[0.06] p-4">
-        <div class="flex items-center gap-3 rounded-2xl bg-white/70 p-3 ring-1 ring-black/5">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-neutral-700 to-neutral-900 text-[12px] font-semibold text-white">
+        <div class="flex items-center gap-3 rounded-2xl bg-[#B0242E]/[0.04] p-3 ring-1 ring-[#B0242E]/10">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-viva-light to-viva-dark text-[12px] font-semibold text-white">
                 <?= e(inisial($me['nama_lengkap'] ?? 'User')) ?>
             </div>
             <div class="min-w-0 flex-1 leading-tight">

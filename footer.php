@@ -8,7 +8,7 @@ $extra_script = $extra_script ?? '';
 
     <footer class="mx-auto max-w-[1180px] px-5 pb-10 sm:px-8">
         <div class="border-t border-black/[0.06] pt-6 text-center text-[12px] text-neutral-400">
-            Presensia · Sistem Informasi Absensi Karyawan &copy; <?= date('Y') ?>
+Absensi VIVA · Sistem Informasi Absensi Karyawan &copy; <?= date('Y') ?>
         </div>
     </footer>
 </div>

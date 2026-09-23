@@ -172,7 +172,7 @@ include __DIR__ . '/header.php';
                         class="flex w-full items-center justify-center gap-2.5 rounded-full px-7 py-4 text-[15px] font-semibold transition-all duration-200
                         <?= (!$sudah_masuk || $sudah_keluar)
                             ? 'cursor-not-allowed bg-white/10 text-white/35'
-                            : 'bg-red-500 text-white shadow-[0_10px_30px_-10px_rgba(239,68,68,.9)] hover:bg-red-400 active:scale-[.97]' ?>">
+                            : 'bg-white text-[#1d1d1f] ring-1 ring-white/60 shadow-[0_10px_30px_-12px_rgba(0,0,0,.6)] hover:bg-white/90 active:scale-[.97]' ?>">
                     <svg class="h-[19px] w-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 16l4-4-4-4m4 4H9m1 8H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4"/>
                     </svg>
@@ -239,7 +239,7 @@ include __DIR__ . '/header.php';
                 <h2 class="text-[16px] font-semibold tracking-tight">Rekap <?= e(NAMA_BULAN[(int) date('n')] . ' ' . date('Y')) ?></h2>
                 <p class="mt-0.5 text-[12.5px] text-neutral-500">Ringkasan kehadiran Anda bulan ini</p>
             </div>
-            <a href="riwayat.php" class="hidden items-center gap-1 text-[13px] font-medium text-[#0071e3] transition hover:opacity-70 sm:inline-flex">
+            <a href="riwayat.php" class="hidden items-center gap-1 text-[13px] font-medium text-[#B0242E] transition hover:opacity-70 sm:inline-flex">
                 Lihat riwayat
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/></svg>
             </a>
@@ -312,7 +312,7 @@ include __DIR__ . '/header.php';
                 </span>
                 <div>
                     <p class="text-[13.5px] font-medium">Izin / Sakit / Cuti</p>
-                    <p class="text-[12px] leading-relaxed text-neutral-500">Ajukan lewat menu <a href="izin.php" class="text-[#0071e3] hover:underline">Pengajuan Izin</a> sebelum tanggal berlaku.</p>
+                    <p class="text-[12px] leading-relaxed text-neutral-500">Ajukan lewat menu <a href="izin.php" class="text-[#B0242E] hover:underline">Pengajuan Izin</a> sebelum tanggal berlaku.</p>
                 </div>
             </li>
         </ul>

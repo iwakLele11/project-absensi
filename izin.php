@@ -133,12 +133,12 @@ include __DIR__ . '/header.php';
                 <div>
                     <label for="tanggal_mulai" class="mb-1.5 block text-[12.5px] font-medium text-neutral-600">Tanggal Mulai</label>
                     <input id="tanggal_mulai" type="date" name="tanggal_mulai" value="<?= e(date('Y-m-d')) ?>" required
-                           class="w-full rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15">
+                           class="w-full rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15">
                 </div>
                 <div>
                     <label for="tanggal_selesai" class="mb-1.5 block text-[12.5px] font-medium text-neutral-600">Tanggal Selesai</label>
                     <input id="tanggal_selesai" type="date" name="tanggal_selesai" value="<?= e(date('Y-m-d')) ?>" required
-                           class="w-full rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15">
+                           class="w-full rounded-2xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[13.5px] transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15">
                 </div>
             </div>
 
@@ -146,12 +146,12 @@ include __DIR__ . '/header.php';
                 <label for="alasan" class="mb-1.5 block text-[12.5px] font-medium text-neutral-600">Alasan / Keterangan</label>
                 <textarea id="alasan" name="alasan" rows="4" required minlength="10"
                           placeholder="Jelaskan alasan pengajuan Anda secara singkat dan jelas…"
-                          class="w-full resize-none rounded-2xl border border-black/[0.08] bg-white px-3.5 py-3 text-[13.5px] leading-relaxed placeholder:text-neutral-400 transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15"></textarea>
+                          class="w-full resize-none rounded-2xl border border-black/[0.08] bg-white px-3.5 py-3 text-[13.5px] leading-relaxed placeholder:text-neutral-400 transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15"></textarea>
                 <p class="mt-1.5 text-[11.5px] text-neutral-400">Minimal 10 karakter.</p>
             </div>
 
             <button type="submit"
-                    class="w-full rounded-full bg-[#0071e3] py-3.5 text-[14.5px] font-semibold text-white shadow-[0_8px_24px_-10px_rgba(0,113,227,.9)] transition-all hover:bg-[#0062c4] active:scale-[.985]">
+                    class="w-full rounded-full bg-[#B0242E] py-3.5 text-[14.5px] font-semibold text-white shadow-[0_8px_24px_-10px_rgba(176,36,46,.9)] transition-all hover:bg-[#8C1C25] active:scale-[.985]">
                 Kirim Pengajuan
             </button>
         </form>

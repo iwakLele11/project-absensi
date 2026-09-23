@@ -164,7 +164,7 @@ include __DIR__ . '/header.php';
                     <path stroke-linecap="round" stroke-linejoin="round" d="m20 20-3.5-3.5M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"/>
                 </svg>
                 <input type="search" name="cari" value="<?= e($cari) ?>" placeholder="Cari nama atau NIK…"
-                       class="w-full rounded-full border border-black/[0.08] bg-white py-2.5 pl-10 pr-4 text-[13.5px] placeholder:text-neutral-400 transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15 sm:w-64">
+                       class="w-full rounded-full border border-black/[0.08] bg-white py-2.5 pl-10 pr-4 text-[13.5px] placeholder:text-neutral-400 transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15 sm:w-64">
             </div>
             <button type="submit" class="rounded-full bg-[#1d1d1f] px-5 py-2.5 text-[13.5px] font-medium text-white transition hover:bg-black active:scale-[.97]">Cari</button>
         </form>

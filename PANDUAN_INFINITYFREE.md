@@ -1,6 +1,6 @@
 # Panduan Deploy ke InfinityFree
 
-Langkah lengkap meng-online-kan Presensia di hosting gratis InfinityFree.
+Langkah lengkap meng-online-kan Absensi VIVA di hosting gratis InfinityFree.
 
 ---
 
@@ -68,6 +68,8 @@ Bisa diedit langsung lewat **File Manager → klik `koneksi.php` → Edit**, ata
    `izin.php`, `dashboard.php`, `persetujuan.php`, `karyawan.php`.
 
    > `database.sql`, `database_infinityfree.sql`, `cron_alpha.php`, dan file `.md` **tidak wajib** di-upload (hanya untuk keperluan setup/lokal).
+
+4. **Upload logo VIVA:** di dalam `htdocs`, buat folder **`assets`**, lalu upload file logo dengan nama persis **`logo-viva.png`** (hasil: `htdocs/assets/logo-viva.png`). Logo akan tampil di halaman login dan sidebar. Jika dilewati, aplikasi memakai ikon bunga merah bawaan.
 
 ---
 

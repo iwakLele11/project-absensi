@@ -61,13 +61,13 @@ if ($error === '' && $flash && $flash['type'] === 'error') {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Masuk — Presensia</title>
+<title>Masuk — Absensi VIVA</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 tailwind.config = {
   theme: { extend: {
     fontFamily: { sans: ['-apple-system','BlinkMacSystemFont','"SF Pro Display"','"Segoe UI"','Roboto','Helvetica','Arial','sans-serif'] },
-    colors: { ink: '#1d1d1f', apple: { blue: '#0071e3' } },
+    colors: { ink: '#1d1d1f', viva: { DEFAULT: '#B0242E', light: '#C8434D', dark: '#8C1C25' } },
     keyframes: { 'rise': { '0%': { opacity: 0, transform: 'translateY(16px) scale(.985)' }, '100%': { opacity: 1, transform: 'translateY(0) scale(1)' } } },
     animation: { rise: 'rise .7s cubic-bezier(.22,1,.36,1) both' },
   } },
@@ -78,13 +78,13 @@ tailwind.config = {
   input:focus { outline: none; }
 </style>
 </head>
-<body class="relative min-h-screen overflow-hidden bg-[#f5f5f7] font-sans text-ink">
+<body class="relative min-h-screen overflow-hidden bg-white font-sans text-ink">
 
-<!-- Latar gradien lembut ala halaman produk Apple -->
+<!-- Latar gradien lembut nuansa merah VIVA di atas dasar putih -->
 <div class="pointer-events-none absolute inset-0">
-    <div class="absolute -left-40 -top-40 h-[520px] w-[520px] rounded-full bg-[#0071e3]/10 blur-3xl"></div>
-    <div class="absolute -bottom-52 -right-32 h-[560px] w-[560px] rounded-full bg-emerald-400/10 blur-3xl"></div>
-    <div class="absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-violet-400/[0.07] blur-3xl"></div>
+    <div class="absolute -left-40 -top-40 h-[540px] w-[540px] rounded-full bg-[#B0242E]/[0.10] blur-3xl"></div>
+    <div class="absolute -bottom-52 -right-32 h-[560px] w-[560px] rounded-full bg-[#B0242E]/[0.07] blur-3xl"></div>
+    <div class="absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-[#C8434D]/[0.05] blur-3xl"></div>
 </div>
 
 <main class="relative flex min-h-screen items-center justify-center px-5 py-12">
@@ -92,12 +92,17 @@ tailwind.config = {
 
         <!-- Brand -->
         <div class="mb-8 text-center">
-            <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-[18px] bg-gradient-to-b from-[#3d8bfd] to-[#0071e3] shadow-[0_10px_30px_-10px_rgba(0,113,227,.75)]">
-                <svg class="h-7 w-7 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m8 12.5 2.5 2.5L16 9.5"/>
+            <div class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-[22px] bg-white ring-1 ring-black/5 shadow-[0_12px_36px_-12px_rgba(176,36,46,.45)]">
+                <!-- Logo VIVA: unggah file "assets/logo-viva.png" ke folder aplikasi.
+                     Bila belum ada, bunga merah (SVG) di bawah tampil sebagai fallback. -->
+                <img src="assets/logo-viva.png" alt="VIVA"
+                     class="h-14 w-14 object-contain"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                <svg style="display:none" class="h-12 w-12 text-[#B0242E]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2c1.2 0 2.2 1 2.4 2.3 1-.8 2.5-.8 3.4.1.9.9.9 2.4.1 3.4C19.3 8 20.3 9 20.3 10.2c0 1.2-1 2.2-2.3 2.4.8 1 .8 2.5-.1 3.4-.9.9-2.4.9-3.4.1-.2 1.3-1.2 2.3-2.5 2.3s-2.3-1-2.4-2.3c-1 .8-2.5.8-3.4-.1-.9-.9-.9-2.4-.1-3.4-1.3-.2-2.3-1.2-2.3-2.5s1-2.2 2.3-2.4c-.8-1-.8-2.5.1-3.4.9-.9 2.4-.9 3.4-.1C9.8 3 10.8 2 12 2Zm0 6.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/>
                 </svg>
             </div>
-            <h1 class="text-[28px] font-semibold tracking-tight">Masuk ke Presensia</h1>
+            <h1 class="text-[28px] font-semibold tracking-tight">Masuk ke Absensi <span class="text-[#B0242E]">VIVA</span></h1>
             <p class="mt-1.5 text-[14px] text-neutral-500">Sistem Informasi Absensi Karyawan</p>
         </div>
 
@@ -131,7 +136,7 @@ tailwind.config = {
                         </svg>
                         <input id="username" name="username" type="text" value="<?= e($username) ?>" required autofocus
                                placeholder="Masukkan username"
-                               class="w-full rounded-2xl border border-black/[0.08] bg-white/90 py-3 pl-11 pr-4 text-[14.5px] text-ink placeholder:text-neutral-400 transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15">
+                               class="w-full rounded-2xl border border-black/[0.08] bg-white/90 py-3 pl-11 pr-4 text-[14.5px] text-ink placeholder:text-neutral-400 transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15">
                     </div>
                 </div>
 
@@ -143,7 +148,7 @@ tailwind.config = {
                         </svg>
                         <input id="password" name="password" type="password" required
                                placeholder="••••••••"
-                               class="w-full rounded-2xl border border-black/[0.08] bg-white/90 py-3 pl-11 pr-12 text-[14.5px] text-ink placeholder:text-neutral-400 transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15">
+                               class="w-full rounded-2xl border border-black/[0.08] bg-white/90 py-3 pl-11 pr-12 text-[14.5px] text-ink placeholder:text-neutral-400 transition focus:border-[#B0242E] focus:ring-4 focus:ring-[#B0242E]/15">
                         <button type="button" id="togglePassword"
                                 class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-2 text-neutral-400 transition hover:bg-black/5 hover:text-neutral-600"
                                 aria-label="Tampilkan password">
@@ -156,7 +161,7 @@ tailwind.config = {
                 </div>
 
                 <button type="submit"
-                        class="mt-2 w-full rounded-full bg-[#0071e3] py-3.5 text-[15px] font-semibold text-white shadow-[0_8px_24px_-10px_rgba(0,113,227,.9)] transition-all duration-200 hover:bg-[#0062c4] active:scale-[.985]">
+                        class="mt-2 w-full rounded-full bg-[#B0242E] py-3.5 text-[15px] font-semibold text-white shadow-[0_8px_24px_-10px_rgba(176,36,46,.9)] transition-all duration-200 hover:bg-[#8C1C25] active:scale-[.985]">
                     Masuk
                 </button>
             </form>
@@ -184,7 +189,7 @@ tailwind.config = {
         </div>
 
         <p class="mt-7 text-center text-[11.5px] text-neutral-400">
-            Presensia &copy; <?= date('Y') ?> · PHP Native · MySQL · Tailwind CSS
+Absensi VIVA &copy; <?= date('Y') ?> · Sistem Informasi Absensi Karyawan
         </p>
     </div>
 </main>
