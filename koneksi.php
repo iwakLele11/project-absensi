@@ -15,10 +15,10 @@ $ENVIRONMENT = 'hosting'; // ganti ke 'hosting' saat di-upload ke InfinityFree
 
 if ($ENVIRONMENT === 'hosting') {
     // ====== ISI SESUAI PANEL InfinityFree (MySQL Databases) ======
-    define('DB_HOST', 'sqlXXX.infinityfree.com'); // contoh: sql309.infinityfree.com
-    define('DB_USER', 'if0_XXXXXXXX');            // username diawali if0_
-    define('DB_PASS', 'PASSWORD_HOSTING_ANDA');   // password akun InfinityFree
-    define('DB_NAME', 'if0_XXXXXXXX_absensi');    // nama database (diawali if0_)
+    define('DB_HOST', 'sql301.infinityfree.com'); // contoh: sql309.infinityfree.com
+    define('DB_USER', 'if0_42992706');            // username diawali if0_
+    define('DB_PASS', 'Diaz1146');   // password akun InfinityFree
+    define('DB_NAME', 'if0_42992706_absensi');    // nama database (diawali if0_)
 } else {
     // ====== LOKAL (XAMPP / Laragon) ======
     define('DB_HOST', 'localhost');
