@@ -247,23 +247,6 @@ include __DIR__ . '/header.php';
                 Coba lagi
             </button>
         </div>
-    <?php else: ?>
-        <div class="mt-8 flex items-start gap-3 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-inset ring-white/10">
-            <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10">
-                <svg class="h-4 w-4 text-white/60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11Z"/>
-                    <circle cx="12" cy="10" r="2.4"/>
-                </svg>
-            </span>
-            <div class="min-w-0 flex-1">
-                <p class="text-[13.5px] font-medium text-white/90">Validasi lokasi belum aktif</p>
-                <p class="mt-0.5 text-[12px] leading-relaxed text-white/50">
-                    Mode demo — absensi dapat dilakukan dari mana saja. Untuk mengaktifkan pembatasan jarak,
-                    isi <span class="font-medium text-white/70">KANTOR_LAT</span> dan
-                    <span class="font-medium text-white/70">KANTOR_LON</span> pada <code class="text-white/70">koneksi.php</code>.
-                </p>
-            </div>
-        </div>
     <?php endif; ?>
 </section>
 
