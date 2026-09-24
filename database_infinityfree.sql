@@ -48,6 +48,13 @@ CREATE TABLE `absensi` (
   `jam_keluar` TIME    DEFAULT NULL,
   `jam_lembur` TIME    NOT NULL DEFAULT '00:00:00',
   `status`     ENUM('Hadir','Terlambat','Alpha') NOT NULL DEFAULT 'Hadir',
+  -- Lokasi absen (GPS). NULL bila validasi lokasi nonaktif / tidak terkirim.
+  `lat_masuk`    DECIMAL(10,7) DEFAULT NULL,
+  `lon_masuk`    DECIMAL(10,7) DEFAULT NULL,
+  `jarak_masuk`  INT UNSIGNED  DEFAULT NULL COMMENT 'meter dari kantor',
+  `lat_keluar`   DECIMAL(10,7) DEFAULT NULL,
+  `lon_keluar`   DECIMAL(10,7) DEFAULT NULL,
+  `jarak_keluar` INT UNSIGNED  DEFAULT NULL COMMENT 'meter dari kantor',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_absensi_user_tanggal` (`user_id`,`tanggal`),
   KEY `idx_absensi_tanggal` (`tanggal`),

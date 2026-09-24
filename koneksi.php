@@ -31,6 +31,29 @@ if ($ENVIRONMENT === 'hosting') {
 define('JAM_MASUK_BATAS',  '08:00:00'); // lebih dari jam ini => Terlambat
 define('JAM_KELUAR_NORMAL', '17:00:00'); // lebih dari jam ini => dihitung lembur
 
+// ---------------------------------------------------------------------
+// VALIDASI LOKASI ABSENSI (GEOFENCING / GPS)
+// ---------------------------------------------------------------------
+//  MODE DEMO  : biarkan KANTOR_LAT & KANTOR_LON bernilai null.
+//               Validasi lokasi otomatis NONAKTIF — absensi bisa dilakukan
+//               dari mana saja, aplikasi tetap berjalan normal.
+//
+//  MODE NYATA : isi koordinat kantor untuk mengaktifkan pembatasan jarak.
+//               Cara mendapatkan koordinat: buka Google Maps → klik kanan
+//               pada lokasi kantor → angka pertama = latitude,
+//               angka kedua = longitude. Contoh:
+//                   define('KANTOR_LAT', -6.2000000);
+//                   define('KANTOR_LON', 106.8166660);
+//
+//  Catatan: fitur GPS browser hanya berjalan pada koneksi HTTPS
+//           (atau http://localhost saat pengembangan).
+// ---------------------------------------------------------------------
+define('KANTOR_LAT', null);   // latitude kantor  — null = validasi nonaktif
+define('KANTOR_LON', null);   // longitude kantor — null = validasi nonaktif
+
+define('RADIUS_METER', 100);        // toleransi jarak absen dari titik kantor
+define('AKURASI_MAKS_METER', 150);  // tolak bila akurasi GPS lebih buruk dari ini
+
 // Zona waktu server aplikasi
 date_default_timezone_set('Asia/Jakarta');
 

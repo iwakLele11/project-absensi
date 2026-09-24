@@ -18,6 +18,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $aksi = input('aksi', '', $_POST);
     $jam  = date('H:i:s');
 
+    /* --- Validasi lokasi (dilewati otomatis bila koordinat kantor belum di-setup) --- */
+    $lokasi = validasi_lokasi(
+        input('lat', '', $_POST),
+        input('lon', '', $_POST),
+        input('akurasi', '', $_POST)
+    );
+
+    if (!$lokasi['ok']) {
+        set_flash('error', $lokasi['pesan']);
+        redirect('absensi.php');
+    }
+
+    // Simpan koordinat hanya bila kolomnya sudah ada (lihat migrasi_gps.sql)
+    $simpan_lokasi = kolom_ada($conn, 'absensi', 'lat_masuk');
+
     // Ambil data absensi hari ini
     $stmt = $conn->prepare('SELECT * FROM absensi WHERE user_id = ? AND tanggal = ? LIMIT 1');
     $stmt->bind_param('is', $uid, $hari_ini);
@@ -32,14 +47,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $status = ($jam > JAM_MASUK_BATAS) ? 'Terlambat' : 'Hadir';
 
             if ($row) { // baris sudah ada (mis. ditandai Alpha) → perbarui
-                $stmt = $conn->prepare('UPDATE absensi SET jam_masuk = ?, status = ? WHERE id = ?');
-                $stmt->bind_param('ssi', $jam, $status, $row['id']);
+                if ($simpan_lokasi) {
+                    $stmt = $conn->prepare(
+                        'UPDATE absensi SET jam_masuk = ?, status = ?, lat_masuk = ?, lon_masuk = ?, jarak_masuk = ?
+                          WHERE id = ?'
+                    );
+                    $stmt->bind_param('ssddii', $jam, $status, $lokasi['lat'], $lokasi['lon'], $lokasi['jarak'], $row['id']);
+                } else {
+                    $stmt = $conn->prepare('UPDATE absensi SET jam_masuk = ?, status = ? WHERE id = ?');
+                    $stmt->bind_param('ssi', $jam, $status, $row['id']);
+                }
             } else {
-                $stmt = $conn->prepare(
-                    'INSERT INTO absensi (user_id, tanggal, jam_masuk, jam_lembur, status)
-                     VALUES (?, ?, ?, "00:00:00", ?)'
-                );
-                $stmt->bind_param('isss', $uid, $hari_ini, $jam, $status);
+                if ($simpan_lokasi) {
+                    $stmt = $conn->prepare(
+                        'INSERT INTO absensi (user_id, tanggal, jam_masuk, jam_lembur, status, lat_masuk, lon_masuk, jarak_masuk)
+                         VALUES (?, ?, ?, "00:00:00", ?, ?, ?, ?)'
+                    );
+                    $stmt->bind_param('isssddi', $uid, $hari_ini, $jam, $status, $lokasi['lat'], $lokasi['lon'], $lokasi['jarak']);
+                } else {
+                    $stmt = $conn->prepare(
+                        'INSERT INTO absensi (user_id, tanggal, jam_masuk, jam_lembur, status)
+                         VALUES (?, ?, ?, "00:00:00", ?)'
+                    );
+                    $stmt->bind_param('isss', $uid, $hari_ini, $jam, $status);
+                }
             }
             $stmt->execute();
             $stmt->close();
@@ -60,8 +91,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $lembur = detik_ke_time(strtotime($jam) - strtotime(JAM_KELUAR_NORMAL));
             }
 
-            $stmt = $conn->prepare('UPDATE absensi SET jam_keluar = ?, jam_lembur = ? WHERE id = ?');
-            $stmt->bind_param('ssi', $jam, $lembur, $row['id']);
+            if ($simpan_lokasi) {
+                $stmt = $conn->prepare(
+                    'UPDATE absensi SET jam_keluar = ?, jam_lembur = ?, lat_keluar = ?, lon_keluar = ?, jarak_keluar = ?
+                      WHERE id = ?'
+                );
+                $stmt->bind_param('ssddii', $jam, $lembur, $lokasi['lat'], $lokasi['lon'], $lokasi['jarak'], $row['id']);
+            } else {
+                $stmt = $conn->prepare('UPDATE absensi SET jam_keluar = ?, jam_lembur = ? WHERE id = ?');
+                $stmt->bind_param('ssi', $jam, $lembur, $row['id']);
+            }
             $stmt->execute();
             $stmt->close();
 
@@ -152,7 +191,10 @@ include __DIR__ . '/header.php';
             <form method="post" class="flex-1">
                 <?= csrf_field() ?>
                 <input type="hidden" name="aksi" value="masuk">
-                <button type="submit" <?= $sudah_masuk ? 'disabled' : '' ?>
+                <input type="hidden" name="lat" class="in-lat" value="">
+                <input type="hidden" name="lon" class="in-lon" value="">
+                <input type="hidden" name="akurasi" class="in-akurasi" value="">
+                <button type="submit" id="btnMasuk" <?= $sudah_masuk ? 'disabled' : '' ?>
                         class="group flex w-full items-center justify-center gap-2.5 rounded-full px-7 py-4 text-[15px] font-semibold transition-all duration-200
                         <?= $sudah_masuk
                             ? 'cursor-not-allowed bg-white/10 text-white/35'
@@ -167,7 +209,10 @@ include __DIR__ . '/header.php';
             <form method="post" class="flex-1">
                 <?= csrf_field() ?>
                 <input type="hidden" name="aksi" value="keluar">
-                <button type="submit" <?= (!$sudah_masuk || $sudah_keluar) ? 'disabled' : '' ?>
+                <input type="hidden" name="lat" class="in-lat" value="">
+                <input type="hidden" name="lon" class="in-lon" value="">
+                <input type="hidden" name="akurasi" class="in-akurasi" value="">
+                <button type="submit" id="btnKeluar" <?= (!$sudah_masuk || $sudah_keluar) ? 'disabled' : '' ?>
                         data-confirm="Yakin ingin absen keluar sekarang?"
                         class="flex w-full items-center justify-center gap-2.5 rounded-full px-7 py-4 text-[15px] font-semibold transition-all duration-200
                         <?= (!$sudah_masuk || $sudah_keluar)
@@ -181,6 +226,45 @@ include __DIR__ . '/header.php';
             </form>
         </div>
     </div>
+
+    <!-- ===================== STATUS LOKASI (GPS) ===================== -->
+    <?php if (geofence_aktif()): ?>
+        <div id="panelLokasi" class="mt-8 flex items-start gap-3 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-inset ring-white/10">
+            <span id="lokasiIkon" class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10">
+                <svg class="h-4 w-4 animate-spin text-white/70" fill="none" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-opacity=".25"/>
+                    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+            </span>
+            <div class="min-w-0 flex-1">
+                <p id="lokasiJudul" class="text-[13.5px] font-medium text-white/90">Mendeteksi lokasi Anda…</p>
+                <p id="lokasiDetail" class="mt-0.5 text-[12px] leading-relaxed text-white/50">
+                    Absensi hanya dapat dilakukan dalam radius <?= e(jarak_terbaca(RADIUS_METER)) ?> dari kantor.
+                </p>
+            </div>
+            <button type="button" id="btnUlangLokasi"
+                    class="hidden shrink-0 rounded-full bg-white/10 px-3.5 py-2 text-[12px] font-medium text-white/80 transition hover:bg-white/20">
+                Coba lagi
+            </button>
+        </div>
+    <?php else: ?>
+        <div class="mt-8 flex items-start gap-3 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-inset ring-white/10">
+            <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10">
+                <svg class="h-4 w-4 text-white/60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11Z"/>
+                    <circle cx="12" cy="10" r="2.4"/>
+                </svg>
+            </span>
+            <div class="min-w-0 flex-1">
+                <p class="text-[13.5px] font-medium text-white/90">Validasi lokasi belum aktif</p>
+                <p class="mt-0.5 text-[12px] leading-relaxed text-white/50">
+                    Mode demo — absensi dapat dilakukan dari mana saja. Untuk mengaktifkan pembatasan jarak,
+                    isi <span class="font-medium text-white/70">KANTOR_LAT</span> dan
+                    <span class="font-medium text-white/70">KANTOR_LON</span> pada <code class="text-white/70">koneksi.php</code>.
+                </p>
+            </div>
+        </div>
+    <?php endif; ?>
 </section>
 
 <!-- ======================= RINGKASAN HARI INI ======================= -->
@@ -323,7 +407,18 @@ include __DIR__ . '/header.php';
 /* Jam real-time: berjalan dari waktu server (WIB), bukan dari jam lokal browser,
    sehingga selalu sinkron dengan jam yang dipakai untuk menyimpan absensi. */
 $wib_offset_ms = 7 * 3600 * 1000; // WIB = UTC+7
-$extra_script  = '<script>
+
+$geo_config = json_encode([
+    'aktif'       => geofence_aktif(),
+    'lat'         => geofence_aktif() ? (float) KANTOR_LAT : null,
+    'lon'         => geofence_aktif() ? (float) KANTOR_LON : null,
+    'radius'      => RADIUS_METER,
+    'akurasiMaks' => AKURASI_MAKS_METER,
+    'sudahMasuk'  => (bool) $sudah_masuk,
+    'sudahKeluar' => (bool) $sudah_keluar,
+], JSON_THROW_ON_ERROR);
+
+$extra_script = '<script>
 (function () {
   var el = document.getElementById("jamRealtime");
   if (!el) return;
@@ -336,6 +431,123 @@ $extra_script  = '<script>
   }
   tick();
   setInterval(tick, 1000);
+})();
+
+/* ==================== VALIDASI LOKASI (GPS) ====================
+   Tampilan di sisi klien hanya untuk kenyamanan pengguna.
+   Keputusan diterima/ditolak tetap divalidasi ulang di server. */
+(function () {
+  var GEO = ' . $geo_config . ';
+  if (!GEO.aktif) return;   // mode demo: tidak meminta izin lokasi sama sekali
+
+  var panel  = document.getElementById("panelLokasi");
+  var ikon   = document.getElementById("lokasiIkon");
+  var judul  = document.getElementById("lokasiJudul");
+  var detail = document.getElementById("lokasiDetail");
+  var ulang  = document.getElementById("btnUlangLokasi");
+  var btnMasuk  = document.getElementById("btnMasuk");
+  var btnKeluar = document.getElementById("btnKeluar");
+  if (!panel) return;
+
+  var SVG_OK    = \'<svg class="h-4 w-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>\';
+  var SVG_GAGAL = \'<svg class="h-4 w-4 text-red-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v5m0 3h.01"/></svg>\';
+
+  function jarakTerbaca(m) {
+    return m < 1000 ? Math.round(m) + " m" : (m / 1000).toFixed(1).replace(".", ",") + " km";
+  }
+
+  /* Haversine — sama dengan perhitungan di server */
+  function hitungJarak(lat1, lon1, lat2, lon2) {
+    var R = 6371000, rad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function setTombol(boleh) {
+    [btnMasuk, btnKeluar].forEach(function (b) {
+      if (!b) return;
+      // Hormati kondisi awal dari server (sudah absen masuk/keluar)
+      var terkunciServer = (b.id === "btnMasuk" && GEO.sudahMasuk) ||
+                           (b.id === "btnKeluar" && (!GEO.sudahMasuk || GEO.sudahKeluar));
+      if (terkunciServer) return;
+      b.disabled = !boleh;
+      b.classList.toggle("opacity-40", !boleh);
+      b.classList.toggle("cursor-not-allowed", !boleh);
+    });
+  }
+
+  function tulis(kelasIkon, isiIkon, teksJudul, teksDetail, tampilUlang) {
+    ikon.className = "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full " + kelasIkon;
+    ikon.innerHTML = isiIkon;
+    judul.textContent = teksJudul;
+    detail.textContent = teksDetail;
+    ulang.classList.toggle("hidden", !tampilUlang);
+  }
+
+  function simpanKoordinat(lat, lon, akurasi) {
+    document.querySelectorAll(".in-lat").forEach(function (i) { i.value = lat; });
+    document.querySelectorAll(".in-lon").forEach(function (i) { i.value = lon; });
+    document.querySelectorAll(".in-akurasi").forEach(function (i) { i.value = akurasi; });
+  }
+
+  function mintaLokasi() {
+    if (!navigator.geolocation) {
+      setTombol(false);
+      tulis("bg-red-500/20", SVG_GAGAL, "Perangkat tidak mendukung GPS",
+            "Browser Anda tidak menyediakan fitur lokasi. Gunakan browser lain atau perangkat dengan GPS.", false);
+      return;
+    }
+    if (!window.isSecureContext) {
+      setTombol(false);
+      tulis("bg-red-500/20", SVG_GAGAL, "Butuh koneksi HTTPS",
+            "Fitur lokasi hanya aktif pada koneksi aman (https). Hubungi admin untuk mengaktifkan SSL.", false);
+      return;
+    }
+
+    setTombol(false);
+    tulis("bg-white/10",
+          \'<svg class="h-4 w-4 animate-spin text-white/70" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>\',
+          "Mendeteksi lokasi Anda…", "Mohon tunggu, pastikan GPS perangkat aktif.", false);
+
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var lat = pos.coords.latitude, lon = pos.coords.longitude;
+      var akurasi = pos.coords.accuracy || 0;
+      var jarak = hitungJarak(lat, lon, GEO.lat, GEO.lon);
+
+      simpanKoordinat(lat, lon, akurasi);
+
+      if (akurasi > GEO.akurasiMaks) {
+        setTombol(false);
+        tulis("bg-amber-500/20", SVG_GAGAL, "Akurasi GPS terlalu rendah (±" + Math.round(akurasi) + " m)",
+              "Aktifkan mode akurasi tinggi (High Accuracy) atau coba di area terbuka, lalu tekan Coba lagi.", true);
+        return;
+      }
+
+      if (jarak > GEO.radius) {
+        setTombol(false);
+        tulis("bg-red-500/20", SVG_GAGAL, "Di luar area kantor — " + jarakTerbaca(jarak),
+              "Absensi hanya dapat dilakukan dalam radius " + jarakTerbaca(GEO.radius) + " dari kantor.", true);
+        return;
+      }
+
+      setTombol(true);
+      tulis("bg-emerald-500/20", SVG_OK, "Lokasi terverifikasi — " + jarakTerbaca(jarak) + " dari kantor",
+            "Akurasi ±" + Math.round(akurasi) + " m. Anda berada di dalam area absensi.", true);
+
+    }, function (err) {
+      setTombol(false);
+      var pesan = "Terjadi kesalahan saat membaca lokasi. Tekan Coba lagi.";
+      if (err.code === 1) pesan = "Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini pada pengaturan browser.";
+      else if (err.code === 2) pesan = "Sinyal GPS tidak tersedia. Pastikan GPS aktif lalu tekan Coba lagi.";
+      else if (err.code === 3) pesan = "Waktu pencarian lokasi habis. Tekan Coba lagi.";
+      tulis("bg-red-500/20", SVG_GAGAL, "Lokasi tidak terdeteksi", pesan, true);
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+  }
+
+  if (ulang) ulang.addEventListener("click", mintaLokasi);
+  mintaLokasi();
 })();
 </script>';
 

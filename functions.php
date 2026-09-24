@@ -273,3 +273,133 @@ function inisial(string $nama): string
     $last  = count($parts) > 1 ? mb_substr($parts[count($parts) - 1], 0, 1) : '';
     return mb_strtoupper($first . $last);
 }
+
+
+/* =====================================================================
+ |  VALIDASI LOKASI ABSENSI (GEOFENCING / GPS)
+ |  Konfigurasi ada di koneksi.php:
+ |    KANTOR_LAT, KANTOR_LON, RADIUS_METER, AKURASI_MAKS_METER
+ * ===================================================================== */
+
+/**
+ * Apakah pembatasan lokasi aktif?
+ * Selama koordinat kantor belum diisi (null/kosong), fitur ini nonaktif
+ * sehingga aplikasi tetap bisa dipakai seperti biasa (mode demo).
+ */
+function geofence_aktif(): bool
+{
+    if (!defined('KANTOR_LAT') || !defined('KANTOR_LON')) {
+        return false;
+    }
+    return is_numeric(KANTOR_LAT) && is_numeric(KANTOR_LON);
+}
+
+/**
+ * Jarak dua titik koordinat dalam meter (rumus Haversine).
+ */
+function jarak_meter(float $lat1, float $lon1, float $lat2, float $lon2): float
+{
+    $R    = 6371000.0; // radius bumi (meter)
+    $dLat = deg2rad($lat2 - $lat1);
+    $dLon = deg2rad($lon2 - $lon1);
+
+    $a = sin($dLat / 2) ** 2
+       + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon / 2) ** 2;
+
+    return $R * 2 * atan2(sqrt($a), sqrt(1 - $a));
+}
+
+/**
+ * Validasi koordinat yang dikirim browser saat absen.
+ *
+ * @return array{ok:bool,pesan:string,lat:?float,lon:?float,jarak:?int}
+ *   ok    : boleh melanjutkan absen atau tidak
+ *   pesan : alasan penolakan (kosong bila lolos)
+ *   lat/lon/jarak : nilai untuk disimpan (null bila validasi nonaktif)
+ */
+function validasi_lokasi(string $lat_raw, string $lon_raw, string $akurasi_raw): array
+{
+    $hasil = ['ok' => true, 'pesan' => '', 'lat' => null, 'lon' => null, 'jarak' => null];
+
+    // Mode demo: koordinat kantor belum di-setup → lewati validasi.
+    if (!geofence_aktif()) {
+        return $hasil;
+    }
+
+    // Koordinat wajib ada
+    if ($lat_raw === '' || $lon_raw === '' || !is_numeric($lat_raw) || !is_numeric($lon_raw)) {
+        return [
+            'ok'    => false,
+            'pesan' => 'Lokasi tidak terdeteksi. Izinkan akses lokasi pada browser, aktifkan GPS, lalu coba lagi.',
+            'lat'   => null, 'lon' => null, 'jarak' => null,
+        ];
+    }
+
+    $lat = (float) $lat_raw;
+    $lon = (float) $lon_raw;
+
+    // Koordinat harus masuk rentang yang wajar
+    if ($lat < -90 || $lat > 90 || $lon < -180 || $lon > 180) {
+        return [
+            'ok'    => false,
+            'pesan' => 'Koordinat lokasi tidak valid. Muat ulang halaman lalu coba lagi.',
+            'lat'   => null, 'lon' => null, 'jarak' => null,
+        ];
+    }
+
+    // Akurasi terlalu buruk = lokasi kemungkinan hasil perkiraan IP/WiFi, bukan GPS
+    if (is_numeric($akurasi_raw) && (float) $akurasi_raw > AKURASI_MAKS_METER) {
+        return [
+            'ok'    => false,
+            'pesan' => 'Akurasi GPS terlalu rendah (±' . round((float) $akurasi_raw) . ' m). '
+                     . 'Aktifkan GPS/High Accuracy, atau coba di area terbuka.',
+            'lat'   => null, 'lon' => null, 'jarak' => null,
+        ];
+    }
+
+    $jarak = (int) round(jarak_meter($lat, $lon, (float) KANTOR_LAT, (float) KANTOR_LON));
+
+    if ($jarak > RADIUS_METER) {
+        return [
+            'ok'    => false,
+            'pesan' => 'Absensi ditolak: Anda berada ' . jarak_terbaca($jarak) . ' dari kantor, '
+                     . 'melebihi batas ' . jarak_terbaca(RADIUS_METER) . '.',
+            'lat'   => $lat, 'lon' => $lon, 'jarak' => $jarak,
+        ];
+    }
+
+    return ['ok' => true, 'pesan' => '', 'lat' => $lat, 'lon' => $lon, 'jarak' => $jarak];
+}
+
+/** 850 => "850 m"; 1500 => "1,5 km" */
+function jarak_terbaca(?int $meter): string
+{
+    if ($meter === null) {
+        return '-';
+    }
+    return $meter < 1000
+        ? $meter . ' m'
+        : number_format($meter / 1000, 1, ',', '.') . ' km';
+}
+
+/**
+ * Cek keberadaan kolom pada tabel (hasil di-cache per request).
+ * Dipakai agar aplikasi tetap berjalan meski kolom lokasi belum ditambahkan
+ * (migrasi migrasi_gps.sql belum dijalankan).
+ */
+function kolom_ada(mysqli $conn, string $tabel, string $kolom): bool
+{
+    static $cache = [];
+    $key = $tabel . '.' . $kolom;
+
+    if (!array_key_exists($key, $cache)) {
+        $stmt = $conn->prepare('SELECT COUNT(*) AS ada FROM information_schema.COLUMNS
+                                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
+        $stmt->bind_param('ss', $tabel, $kolom);
+        $stmt->execute();
+        $cache[$key] = (int) ($stmt->get_result()->fetch_assoc()['ada'] ?? 0) > 0;
+        $stmt->close();
+    }
+
+    return $cache[$key];
+}
