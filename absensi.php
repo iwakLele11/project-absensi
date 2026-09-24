@@ -475,6 +475,56 @@ $extra_script = '<script>
     document.querySelectorAll(".in-akurasi").forEach(function (i) { i.value = akurasi; });
   }
 
+  /* Pembacaan GPS bertahap.
+     Alasan: bacaan PERTAMA dari perangkat biasanya masih kasar (hasil perkiraan
+     WiFi/jaringan seluler) karena penguncian satelit butuh belasan detik.
+     Karena itu kita pakai watchPosition, kumpulkan bacaan selama beberapa detik,
+     lalu ambil yang paling akurat — bukan sekadar bacaan pertama. */
+  var SPINNER = \'<svg class="h-4 w-4 animate-spin text-white/70" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>\';
+  var DURASI_CARI = 20000;   // lama penyempurnaan sinyal (ms)
+  var watchId = null, timerId = null, terbaik = null, selesaiDipanggil = false;
+
+  function bersihkan() {
+    if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+    if (timerId !== null) { clearTimeout(timerId); timerId = null; }
+  }
+
+  /* Ambil keputusan berdasarkan bacaan terbaik yang berhasil didapat */
+  function evaluasi() {
+    if (selesaiDipanggil) return;
+    selesaiDipanggil = true;
+    bersihkan();
+
+    if (!terbaik) {
+      setTombol(false);
+      tulis("bg-red-500/20", SVG_GAGAL, "Lokasi tidak terdeteksi",
+            "Pastikan GPS/Location perangkat aktif dan izin lokasi diberikan, lalu tekan Coba lagi.", true);
+      return;
+    }
+
+    simpanKoordinat(terbaik.lat, terbaik.lon, terbaik.acc);
+    var jarak = hitungJarak(terbaik.lat, terbaik.lon, GEO.lat, GEO.lon);
+
+    if (terbaik.acc > GEO.akurasiMaks) {
+      setTombol(false);
+      tulis("bg-amber-500/20", SVG_GAGAL, "Akurasi GPS terlalu rendah (±" + Math.round(terbaik.acc) + " m)",
+            "Perangkat ini belum bisa memastikan posisi Anda. Aktifkan GPS / Lokasi Presisi, "
+          + "matikan mode hemat baterai, lalu coba di dekat jendela atau area terbuka.", true);
+      return;
+    }
+
+    if (jarak > GEO.radius) {
+      setTombol(false);
+      tulis("bg-red-500/20", SVG_GAGAL, "Di luar area kantor — " + jarakTerbaca(jarak),
+            "Absensi hanya dapat dilakukan dalam radius " + jarakTerbaca(GEO.radius) + " dari kantor.", true);
+      return;
+    }
+
+    setTombol(true);
+    tulis("bg-emerald-500/20", SVG_OK, "Lokasi terverifikasi — " + jarakTerbaca(jarak) + " dari kantor",
+          "Akurasi ±" + Math.round(terbaik.acc) + " m. Anda berada di dalam area absensi.", true);
+  }
+
   function mintaLokasi() {
     if (!navigator.geolocation) {
       setTombol(false);
@@ -489,44 +539,49 @@ $extra_script = '<script>
       return;
     }
 
+    bersihkan();
+    terbaik = null;
+    selesaiDipanggil = false;
     setTombol(false);
-    tulis("bg-white/10",
-          \'<svg class="h-4 w-4 animate-spin text-white/70" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>\',
-          "Mendeteksi lokasi Anda…", "Mohon tunggu, pastikan GPS perangkat aktif.", false);
+    tulis("bg-white/10", SPINNER, "Mencari sinyal GPS…",
+          "Mohon tunggu hingga 20 detik. Akurasi akan membaik seiring sinyal satelit terkunci.", false);
 
-    navigator.geolocation.getCurrentPosition(function (pos) {
-      var lat = pos.coords.latitude, lon = pos.coords.longitude;
-      var akurasi = pos.coords.accuracy || 0;
-      var jarak = hitungJarak(lat, lon, GEO.lat, GEO.lon);
+    watchId = navigator.geolocation.watchPosition(function (pos) {
+      var acc = pos.coords.accuracy || 99999;
 
-      simpanKoordinat(lat, lon, akurasi);
+      // Simpan hanya bila lebih akurat dari bacaan sebelumnya
+      if (!terbaik || acc < terbaik.acc) {
+        terbaik = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: acc };
+      }
 
-      if (akurasi > GEO.akurasiMaks) {
-        setTombol(false);
-        tulis("bg-amber-500/20", SVG_GAGAL, "Akurasi GPS terlalu rendah (±" + Math.round(akurasi) + " m)",
-              "Aktifkan mode akurasi tinggi (High Accuracy) atau coba di area terbuka, lalu tekan Coba lagi.", true);
+      // Sudah cukup akurat → langsung putuskan, tidak perlu menunggu
+      if (terbaik.acc <= GEO.akurasiMaks) {
+        evaluasi();
         return;
       }
 
-      if (jarak > GEO.radius) {
-        setTombol(false);
-        tulis("bg-red-500/20", SVG_GAGAL, "Di luar area kantor — " + jarakTerbaca(jarak),
-              "Absensi hanya dapat dilakukan dalam radius " + jarakTerbaca(GEO.radius) + " dari kantor.", true);
-        return;
-      }
-
-      setTombol(true);
-      tulis("bg-emerald-500/20", SVG_OK, "Lokasi terverifikasi — " + jarakTerbaca(jarak) + " dari kantor",
-            "Akurasi ±" + Math.round(akurasi) + " m. Anda berada di dalam area absensi.", true);
+      // Tampilkan progres agar pengguna tahu sistem masih bekerja
+      tulis("bg-white/10", SPINNER, "Menyempurnakan sinyal GPS… (±" + Math.round(terbaik.acc) + " m)",
+            "Dibutuhkan akurasi di bawah ±" + GEO.akurasiMaks + " m. Mendekat ke jendela atau area terbuka mempercepat proses.", false);
 
     }, function (err) {
+      // Bila sempat mendapat bacaan, tetap evaluasi; bila belum, tampilkan penyebabnya
+      if (terbaik) { evaluasi(); return; }
+
+      selesaiDipanggil = true;
+      bersihkan();
       setTombol(false);
+
       var pesan = "Terjadi kesalahan saat membaca lokasi. Tekan Coba lagi.";
-      if (err.code === 1) pesan = "Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini pada pengaturan browser.";
-      else if (err.code === 2) pesan = "Sinyal GPS tidak tersedia. Pastikan GPS aktif lalu tekan Coba lagi.";
-      else if (err.code === 3) pesan = "Waktu pencarian lokasi habis. Tekan Coba lagi.";
+      if (err.code === 1) pesan = "Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini pada pengaturan browser, lalu muat ulang halaman.";
+      else if (err.code === 2) pesan = "Sinyal lokasi tidak tersedia. Aktifkan GPS/Location perangkat lalu tekan Coba lagi.";
+      else if (err.code === 3) pesan = "Waktu pencarian lokasi habis. Tekan Coba lagi di tempat dengan sinyal lebih baik.";
       tulis("bg-red-500/20", SVG_GAGAL, "Lokasi tidak terdeteksi", pesan, true);
-    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+
+    }, { enableHighAccuracy: true, timeout: DURASI_CARI + 5000, maximumAge: 0 });
+
+    // Batas waktu penyempurnaan: pakai bacaan terbaik yang ada
+    timerId = setTimeout(evaluasi, DURASI_CARI);
   }
 
   if (ulang) ulang.addEventListener("click", mintaLokasi);

@@ -51,8 +51,15 @@ define('JAM_KELUAR_NORMAL', '17:00:00'); // lebih dari jam ini => dihitung lembu
 define('KANTOR_LAT', null);   // latitude kantor  — null = validasi nonaktif
 define('KANTOR_LON', null);   // longitude kantor — null = validasi nonaktif
 
-define('RADIUS_METER', 100);        // toleransi jarak absen dari titik kantor
-define('AKURASI_MAKS_METER', 150);  // tolak bila akurasi GPS lebih buruk dari ini
+define('RADIUS_METER', 150);        // toleransi jarak absen dari titik kantor
+
+// Batas akurasi GPS yang masih diterima (meter). Makin kecil makin ketat.
+//   • HP di luar ruangan      : ±5–20 m
+//   • HP di dalam ruangan     : ±20–150 m (sinyal satelit terhalang)
+//   • PC/laptop (tanpa GPS)   : ±100–1000 m (perkiraan dari WiFi/IP)
+// Nilai 300 m realistis agar absensi dari dalam gedung tetap bisa dilakukan.
+// Perketat ke 50–100 bila absensi diwajibkan dari HP di luar ruangan.
+define('AKURASI_MAKS_METER', 300);
 
 // Zona waktu server aplikasi
 date_default_timezone_set('Asia/Jakarta');
