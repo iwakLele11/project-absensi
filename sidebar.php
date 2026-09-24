@@ -19,21 +19,25 @@ $icons = [
     'logout' => '<path stroke-linecap="round" stroke-linejoin="round" d="M15 16l4-4-4-4m4 4H9m1 8H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4"/>',
 ];
 
-/* --- Menu per role --------------------------------------------------- */
-$menu_utama = [];
-if ($role === 'management') {
-    $menu_utama[] = ['dashboard.php', 'Dashboard', 'chart'];
-}
-$menu_utama[] = ['absensi.php', 'Catat Absensi', 'clock'];
-$menu_utama[] = ['riwayat.php', 'Riwayat Absensi', 'list'];
-$menu_utama[] = ['izin.php', 'Pengajuan Izin', 'note'];
-
+/* --- Menu per role ---------------------------------------------------
+ | Management TIDAK melakukan absensi di sistem ini (punya mekanisme
+ | sendiri), jadi menunya hanya Dashboard + Persetujuan Izin.
+ | Admin & Staff memakai fitur absensi.
+ * --------------------------------------------------------------------- */
+$menu_utama  = [];
 $menu_kelola = [];
+
 if ($role === 'management') {
+    $menu_utama[]  = ['dashboard.php', 'Dashboard', 'chart'];
     $menu_kelola[] = ['persetujuan.php', 'Persetujuan Izin', 'check'];
-}
-if ($role === 'admin') {
-    $menu_kelola[] = ['karyawan.php', 'Kelola Karyawan', 'users'];
+} else {
+    $menu_utama[] = ['absensi.php', 'Catat Absensi', 'clock'];
+    $menu_utama[] = ['riwayat.php', 'Riwayat Absensi', 'list'];
+    $menu_utama[] = ['izin.php', 'Pengajuan Izin', 'note'];
+
+    if ($role === 'admin') {
+        $menu_kelola[] = ['karyawan.php', 'Kelola Karyawan', 'users'];
+    }
 }
 
 /* --- Badge jumlah izin pending (khusus management) ------------------- */

@@ -93,8 +93,17 @@ Statistik pada Dashboard Management dihitung untuk karyawan dengan `role = 'staf
 ## 6. Hak akses per role
 
 - **Staff** — Catat Absensi, Riwayat Absensi (filter bulan + paginasi), Pengajuan Izin (ajukan & batalkan yang masih `Pending`).
-- **Management** — semua fitur Staff + Dashboard Statistik (Bar: tren kehadiran harian; Doughnut: rasio Hadir/Terlambat/Alpha) + Persetujuan Izin (Approve hijau / Reject merah, filter status, pencarian nama/NIK).
+- **Management** — **hanya mengelola, tidak melakukan absensi di sistem ini** (punya mekanisme absensi sendiri). Menunya: Dashboard Statistik (Bar: tren kehadiran harian; Doughnut: rasio Hadir/Terlambat/Alpha) dan Persetujuan Izin (Approve hijau / Reject merah, filter status, pencarian nama/NIK). Halaman Catat Absensi, Riwayat, dan Pengajuan Izin tertutup untuk role ini.
 - **Admin** — semua fitur Staff + Kelola Karyawan (tambah, ubah, hapus, pencarian dinamis berdasarkan nama/NIK/username, filter role).
+
+| Halaman | Staff | Management | Admin |
+|---|:--:|:--:|:--:|
+| `absensi.php` (Catat Absensi) | ✅ | — | ✅ |
+| `riwayat.php` (Riwayat Absensi) | ✅ | — | ✅ |
+| `izin.php` (Pengajuan Izin) | ✅ | — | ✅ |
+| `dashboard.php` (Statistik) | — | ✅ | — |
+| `persetujuan.php` (Persetujuan Izin) | — | ✅ | — |
+| `karyawan.php` (Kelola Karyawan) | — | — | ✅ |
 
 Penjagaan akses dilakukan di sisi server melalui `require_login()` dan `require_role([...])`,
 sehingga URL halaman lain tetap tertutup meski tidak tampil di sidebar.

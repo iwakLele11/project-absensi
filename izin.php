@@ -4,7 +4,7 @@
  */
 require_once __DIR__ . '/koneksi.php';
 require_once __DIR__ . '/functions.php';
-require_login();
+require_role(['admin', 'staff']); // management tidak memakai fitur absensi
 
 $uid         = user_id();
 $jenis_valid = ['Izin', 'Sakit', 'Cuti'];
