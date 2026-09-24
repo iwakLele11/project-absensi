@@ -123,10 +123,10 @@ tailwind.config = {
   input:focus, select:focus { outline: none; }
 </style>
 </head>
-<body class="relative min-h-screen overflow-hidden bg-white font-sans text-ink">
+<body class="relative min-h-screen bg-white font-sans text-ink">
 
-<!-- Latar gradien lembut nuansa merah VIVA -->
-<div class="pointer-events-none absolute inset-0">
+<!-- Latar gradien lembut nuansa merah VIVA (fixed + overflow-hidden agar halaman tetap bisa di-scroll) -->
+<div class="pointer-events-none fixed inset-0 overflow-hidden">
     <div class="absolute -left-40 -top-40 h-[540px] w-[540px] rounded-full bg-[#B0242E]/[0.10] blur-3xl"></div>
     <div class="absolute -bottom-52 -right-32 h-[560px] w-[560px] rounded-full bg-[#B0242E]/[0.07] blur-3xl"></div>
     <div class="absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-[#C8434D]/[0.05] blur-3xl"></div>
