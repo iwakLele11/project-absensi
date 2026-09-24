@@ -186,6 +186,11 @@ tailwind.config = {
                     <?php endforeach; ?>
                 </div>
             </div>
+
+            <p class="mt-6 border-t border-black/[0.06] pt-5 text-center text-[13px] text-neutral-500">
+                Belum punya akun?
+                <a href="register.php" class="font-semibold text-[#B0242E] transition hover:opacity-70">Daftar di sini.</a>
+            </p>
         </div>
 
         <p class="mt-7 text-center text-[11.5px] text-neutral-400">
