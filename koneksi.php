@@ -53,13 +53,16 @@ define('KANTOR_LON', null);   // longitude kantor — null = validasi nonaktif
 
 define('RADIUS_METER', 150);        // toleransi jarak absen dari titik kantor
 
-// Batas akurasi GPS yang masih diterima (meter). Makin kecil makin ketat.
-//   • HP di luar ruangan      : ±5–20 m
-//   • HP di dalam ruangan     : ±20–150 m (sinyal satelit terhalang)
-//   • PC/laptop (tanpa GPS)   : ±100–1000 m (perkiraan dari WiFi/IP)
-// Nilai 300 m realistis agar absensi dari dalam gedung tetap bisa dilakukan.
-// Perketat ke 50–100 bila absensi diwajibkan dari HP di luar ruangan.
-define('AKURASI_MAKS_METER', 300);
+// Batas akurasi GPS yang masih diterima (meter). Isi 0 untuk MEMATIKAN
+// pemeriksaan akurasi — hanya jarak yang divalidasi.
+// Gambaran akurasi nyata per perangkat:
+//   • HP di luar ruangan, GPS aktif : ±5–20 m
+//   • HP di dalam ruangan           : ±20–150 m
+//   • HP mode "lokasi perkiraan"    : ±500–3000 m (GPS tidak terpakai)
+//   • PC/laptop (tanpa chip GPS)    : ±100–1000 m (perkiraan WiFi/IP)
+// Default 0 agar absensi tidak terhalang pada perangkat tanpa GPS.
+// Perketat ke 100–300 bila absensi diwajibkan dari HP.
+define('AKURASI_MAKS_METER', 0);
 
 // Zona waktu server aplikasi
 date_default_timezone_set('Asia/Jakarta');

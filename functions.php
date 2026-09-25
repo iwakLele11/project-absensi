@@ -347,8 +347,9 @@ function validasi_lokasi(string $lat_raw, string $lon_raw, string $akurasi_raw):
         ];
     }
 
-    // Akurasi terlalu buruk = lokasi kemungkinan hasil perkiraan IP/WiFi, bukan GPS
-    if (is_numeric($akurasi_raw) && (float) $akurasi_raw > AKURASI_MAKS_METER) {
+    // Akurasi terlalu buruk = lokasi kemungkinan hasil perkiraan IP/WiFi, bukan GPS.
+    // AKURASI_MAKS_METER = 0 berarti pemeriksaan akurasi dimatikan.
+    if (AKURASI_MAKS_METER > 0 && is_numeric($akurasi_raw) && (float) $akurasi_raw > AKURASI_MAKS_METER) {
         return [
             'ok'    => false,
             'pesan' => 'Akurasi GPS terlalu rendah (±' . round((float) $akurasi_raw) . ' m). '

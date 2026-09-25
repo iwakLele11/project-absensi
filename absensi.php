@@ -241,6 +241,9 @@ include __DIR__ . '/header.php';
                 <p id="lokasiDetail" class="mt-0.5 text-[12px] leading-relaxed text-white/50">
                     Absensi hanya dapat dilakukan dalam radius <?= e(jarak_terbaca(RADIUS_METER)) ?> dari kantor.
                 </p>
+                <a href="cek-gps.php" class="mt-1.5 inline-block text-[11.5px] font-medium text-white/40 underline underline-offset-2 transition hover:text-white/70">
+                    Lokasi bermasalah? Buka diagnostik GPS
+                </a>
             </div>
             <button type="button" id="btnUlangLokasi"
                     class="hidden shrink-0 rounded-full bg-white/10 px-3.5 py-2 text-[12px] font-medium text-white/80 transition hover:bg-white/20">
@@ -505,7 +508,7 @@ $extra_script = '<script>
     simpanKoordinat(terbaik.lat, terbaik.lon, terbaik.acc);
     var jarak = hitungJarak(terbaik.lat, terbaik.lon, GEO.lat, GEO.lon);
 
-    if (terbaik.acc > GEO.akurasiMaks) {
+    if (GEO.akurasiMaks > 0 && terbaik.acc > GEO.akurasiMaks) {
       setTombol(false);
       tulis("bg-amber-500/20", SVG_GAGAL, "Akurasi GPS terlalu rendah (±" + Math.round(terbaik.acc) + " m)",
             "Perangkat ini belum bisa memastikan posisi Anda. Aktifkan GPS / Lokasi Presisi, "
@@ -554,15 +557,18 @@ $extra_script = '<script>
         terbaik = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: acc };
       }
 
+      // Target akurasi: bila pemeriksaan akurasi dimatikan (0), cukup tunggu bacaan yang layak
+      var target = GEO.akurasiMaks > 0 ? GEO.akurasiMaks : 50;
+
       // Sudah cukup akurat → langsung putuskan, tidak perlu menunggu
-      if (terbaik.acc <= GEO.akurasiMaks) {
+      if (terbaik.acc <= target) {
         evaluasi();
         return;
       }
 
       // Tampilkan progres agar pengguna tahu sistem masih bekerja
       tulis("bg-white/10", SPINNER, "Menyempurnakan sinyal GPS… (±" + Math.round(terbaik.acc) + " m)",
-            "Dibutuhkan akurasi di bawah ±" + GEO.akurasiMaks + " m. Mendekat ke jendela atau area terbuka mempercepat proses.", false);
+            "Sedang menunggu sinyal terbaik. Mendekat ke jendela atau area terbuka mempercepat proses.", false);
 
     }, function (err) {
       // Bila sempat mendapat bacaan, tetap evaluasi; bila belum, tampilkan penyebabnya
