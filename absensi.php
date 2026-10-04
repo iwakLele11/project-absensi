@@ -1,6 +1,6 @@
 <?php
 /**
- * absensi.php — Catat Absensi (semua role).
+ * absensi.php — Catat Absensi (role: admin & staff).
  * Logika: masuk > 08:00:00 => Terlambat. Keluar > 17:00:00 => selisihnya jadi jam_lembur.
  */
 require_once __DIR__ . '/koneksi.php';
